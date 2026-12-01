@@ -33,6 +33,19 @@ class LectrixThemes(InterfaceActionBase):
         update_shortcuts_later()
 
 
+def point_icons():
+    """In every calibre program that loads plugins: use the icon theme's icons where calibre
+    looks for files (see theme_icons.py)."""
+    try:
+        from .theme_icons import point_lookups
+
+        point_lookups()
+    except Exception:
+        import traceback
+
+        traceback.print_exc()
+
+
 def install_startup():
     """Before the main window starts: put the Lectrix splash in place of calibre's (see
     splash.py), and give the app the theme's icon, which the main window takes (see app_icon.py)."""
@@ -51,10 +64,15 @@ def install_startup():
         app = QApplication.instance()
         if app is not None and use_theme():
             use_theme_icon(app, True)
+        if not use_theme():
+            from .theme_icons import remove_icons
+
+            remove_icons()
     except Exception:
         import traceback
 
         traceback.print_exc()
 
 
+point_icons()
 install_startup()

@@ -58,6 +58,20 @@ def set_color_palette(name):
         manager.refresh_palette()
 
 
+def refresh_theme_icons():
+    "Use the icon theme's icons where calibre looks for files, or calibre's own again: see theme_icons.py."
+    try:
+        from qt.core import QApplication
+
+        from .theme_icons import refresh
+
+        refresh(QApplication.instance(), use_theme())
+    except Exception:
+        import traceback
+
+        traceback.print_exc()
+
+
 class LectrixThemesAction(InterfaceAction):
     name = NAME
     action_spec = (NAME, None, 'Switch between light and dark. Right-click for more.', None)
@@ -86,6 +100,15 @@ class LectrixThemesAction(InterfaceAction):
 
             refresh(self.gui)
             QApplication.instance().palette_changed.connect(lambda: refresh(self.gui))
+        except Exception:
+            import traceback
+
+            traceback.print_exc()
+        try:
+            from qt.core import QApplication
+
+            refresh_theme_icons()
+            QApplication.instance().palette_changed.connect(refresh_theme_icons)
         except Exception:
             import traceback
 

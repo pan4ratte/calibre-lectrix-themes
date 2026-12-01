@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+### New features
+
+* The icons of the icon theme you use reach places where calibre shows its own even with an icon theme: the content server's icon in browser tabs and on home screens, the default cover in the bookshelf view and in catalogs, the logo on generated covers, the scene divider in Create your own adventure, notifications, the email dialog and the buttons of AI chats. Turning the theme off puts calibre's icons back.
 
 ## 1.3.0
 

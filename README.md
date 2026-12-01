@@ -69,6 +69,18 @@ While the theme is on, calibre's icon is the calibre icon of the icon theme you 
 
 Some places keep calibre's icon: the Start menu entry calibre's installer makes, which only an administrator can change, `calibre.exe` itself, and the e-book viewer, where calibre doesn't load plugins.
 
+### The icon theme's icons
+
+Calibre loads a few icons from its own files, even when you use an icon theme that has them. While the theme is on, Lectrix themes points calibre at the icon theme's instead:
+
+- the content server's icon in browser tabs and on home screens;
+- the default cover in the bookshelf view and in catalogs;
+- the logo on generated covers, and calibre's icon in notifications;
+- the scene divider in Create your own adventure;
+- the icons of the email dialog and of the buttons in AI chats.
+
+The plugin carries no icons of its own for this: it saves the icon theme's in calibre's settings folder, under `plugins/lectrix_themes/icons`, at each start. After you change the icon theme, restart calibre. With calibre's default icons nothing changes, and icons in your own `resources/images` folder come first. Some of the content server's icons stay calibre's: those of the search panel's categories, the mobile page's logo, and the ones drawn into its pages.
+
 ### The toolbar button
 
 Click **Lectrix themes** on the toolbar to switch calibre between light and dark. Right-click it, or click its arrow, for the rest:
@@ -90,6 +102,7 @@ Right-click **Lectrix themes** on the toolbar and untick **Use the Lectrix theme
 - calibre's own interface font comes back;
 - calibre's own splash screen comes back, at the next start;
 - calibre's own icon comes back, on its windows and its shortcuts;
+- the icons calibre loads from its own files come back; where one was already shown, at the next start;
 - the book editor goes back to calibre's automatic syntax theme, the next time it starts.
 
 Calibre doesn't tell plugins when they're removed, so untick this before removing the plugin. If you already removed it, use Adjust colors → **Restore defaults**, and set your calibre shortcuts' icons back in their Properties → **Change Icon**.
