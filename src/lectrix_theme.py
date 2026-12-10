@@ -271,6 +271,9 @@ TOOLBAR_ARROW_ROOM = 12  # the arrow's room, on each side of such a button
 TOOLBAR_ARROW_PULL = 4  # how far the arrow is drawn in toward the label
 TOOLBAR_ARROW_GAP = 4  # between a label and its arrow, where chrome.py draws the arrow
 TOOLBAR_ARROW_SIZE = 10
+# How far a label and its arrow are moved right together, from where they would be centered:
+# the thin arrow looks lighter than its room, so the label looked left of the icon.
+TOOLBAR_ARROW_NUDGE = 3
 TOOLBAR_BUTTON_INSET = 3  # a toolbar button's edge and padding, top and bottom
 
 # The sections of Look & feel, as the groups of Lectrix's Settings: rows 32 px high with a

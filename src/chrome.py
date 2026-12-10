@@ -73,6 +73,7 @@ from .lectrix_theme import (
     shadow_profile,
     TOOLBAR_ARROW_DROP,
     TOOLBAR_ARROW_GAP,
+    TOOLBAR_ARROW_NUDGE,
     TOOLBAR_ARROW_SIZE,
     TOOLBAR_BUTTON_INSET,
     TOOLTIP_MAX_WIDTH,
@@ -630,7 +631,7 @@ class ToolbarMenuButtons(QObject):
         room = TOOLBAR_ARROW_GAP + TOOLBAR_ARROW_SIZE
         text = button.text().replace('&&', '\0').replace('&', '').replace('\0', '&')
         width = button.fontMetrics().horizontalAdvance(text)
-        x = round((rect.width() - room) / 2 + width / 2 + TOOLBAR_ARROW_GAP)
+        x = round((rect.width() - room) / 2 + width / 2 + TOOLBAR_ARROW_GAP + TOOLBAR_ARROW_NUDGE)
         y = round(rect.height() - TOOLBAR_BUTTON_INSET - TOOLBAR_ARROW_DROP - TOOLBAR_ARROW_SIZE)
         arrow = QRect(x, y, TOOLBAR_ARROW_SIZE, TOOLBAR_ARROW_SIZE)
         # The label's line: from under the icon to the bottom.
@@ -669,8 +670,9 @@ class ToolbarMenuButtons(QObject):
         icon_only.icon = opt.icon
         icon_only.text = ' '
         style.drawControl(QStyle.ControlElement.CE_ToolButtonLabel, icon_only, p, button)
-        # The label, moved left by half the arrow's room, so label and arrow are centered;
-        # drawn with a blank icon of the same size, so it sits on its usual line.
+        # The label, moved left by half the arrow's room, so label and arrow are centered, then
+        # right by the nudge, so they look centered; drawn with a blank icon of the same size, so
+        # it sits on its usual line.
         room = TOOLBAR_ARROW_GAP + TOOLBAR_ARROW_SIZE
         blank = QPixmap(opt.iconSize * button.devicePixelRatioF())
         blank.setDevicePixelRatio(button.devicePixelRatioF())
@@ -679,7 +681,7 @@ class ToolbarMenuButtons(QObject):
         text_only.icon = QIcon(blank)
         text_only.text = opt.text
         p.save()
-        p.translate(-room / 2, 0)
+        p.translate(-room / 2 + TOOLBAR_ARROW_NUDGE, 0)
         style.drawControl(QStyle.ControlElement.CE_ToolButtonLabel, text_only, p, button)
         p.restore()
         # The arrow, after the label, on its line.
