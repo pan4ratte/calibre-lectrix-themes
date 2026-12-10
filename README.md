@@ -16,7 +16,7 @@ Lectrix's colors come from Neo's light and Midnight themes for Obsidian, tinted 
 
 The themes come as two plugins:
 
-- **Lectrix themes**: sets calibre's light and dark colors to Lectrix's, and styles what the colors alone can't reach in the main window and its dialogs. That means the title bar, fields, buttons, checkboxes, menus, tooltips, scrollbars, tabs, groups of settings, the comments editor, the toolbar's edge, the book list's edge, the side panels' handles, the book list's column headers, the Tag browser's hover and chevrons, the book list's current cell, the cards in Preferences and the sections of Look & feel and the conversion pages. It also brings Lectrix's interface font, Google Sans Text.
+- **Lectrix themes**: sets calibre's light and dark colors to Lectrix's, and styles what the colors alone can't reach in the main window and its dialogs. That means the title bar, fields, buttons, checkboxes, menus, tooltips, scrollbars, tabs, groups of settings, the comments editor, the toolbar's edge, the book list's and the cover grid's edges, the side panels' handles, the book list's column headers, the Tag browser's hover and chevrons, the book list's current cell, the cards in Preferences and the sections of Look & feel and the conversion pages. It also brings Lectrix's interface font, Google Sans Text.
 - **Lectrix themes for Edit book**: the same styling and font for the book editor, plus "Lectrix light" and "Lectrix dark" syntax themes.
 
 Needs calibre 7 or newer. The title bar colors and the round corners of menus and dropdown lists need Windows 11.

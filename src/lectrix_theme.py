@@ -150,6 +150,25 @@ def popup_edge(mode):
     return {'border': TOKENS[mode]['line_strong']}
 
 
+GRID_FRAME_RADIUS = 8  # the cover grid's corners, as the book list's
+
+
+def grid_frame(mode):
+    """The cover grid's edge, which chrome.py draws over it: the window's color outside its round
+    corners, and the line, as the book list's edge."""
+    T = TOKENS[mode]
+    return {'outside': T['chrome'], 'line': T['line']}
+
+
+# The line round a cover in the cover grid under the pointer: the accent, this opaque.
+GRID_HOVER_ALPHA = 0.45
+
+
+def grid_selection(mode):
+    "The line round a selected cover in the cover grid, and round one under the pointer, fainter."
+    return TOKENS[mode]['accent']
+
+
 def title_bar(mode):
     'The Windows title bar, for every calibre window.'
     T = TOKENS[mode]
@@ -723,6 +742,12 @@ BooksView {{
     border: 1px solid {T['line']};
     border-radius: 8px;
     padding: 3px;
+}}
+
+/* The cover grid (calibre's GridView): no frame, as chrome.py draws its edge with round corners
+   over it, which leaves calibre's color or texture to fill it to the edge. */
+GridView {{
+    border: none;
 }}
 
 /* Lists in dialogs, such as the formats in Edit metadata: a thin edge with round corners, as

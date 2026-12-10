@@ -19,6 +19,8 @@
 * Tabbed pages, such as those of Edit metadata, keep the round corners of the edge round them, rather than covering them.
 * The green or red edge calibre gives a field it has checked, such as the title and authors in Edit metadata or the search box, has the fields' round corners and the theme's green and red, and the text in the field no longer moves when it appears.
 * The book list has a thin edge with round corners all round, rather than a line at each side. The handles between it and the side panels show their accent line only while you point at them.
+* The cover grid has a thin edge with round corners, as the book list has, with its background color or texture reaching the edge.
+* A selected cover in the cover grid has an accent line round it, with smooth corners that follow the covers', in place of the filled highlight with jagged corners. The cover under the pointer has a fainter one. With round cover corners (Look & feel), the covers in the grid have smooth corners rather than jagged ones.
 * Lists in dialogs, such as the formats in Edit metadata, have a thin edge with round corners in place of the square frame.
 * The comments editor has one edge round its text, not a second one round its tabs as well. Its text box has round corners and the fields' edge, and there is more room round it and its buttons.
 * Groups of settings, such as Comments in Edit metadata, have a thin edge with round corners, as tabbed pages do. Change cover in Edit metadata has none, as its buttons have their own, and its buttons line up with its title.

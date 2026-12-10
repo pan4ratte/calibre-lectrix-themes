@@ -47,6 +47,7 @@ from qt.core import (
     QToolBar,
     QTransform,
     QVariantAnimation,
+    QWidget,
 )
 
 from .lectrix_theme import (
@@ -73,6 +74,10 @@ from .lectrix_theme import (
     card_shadow,
     colorref,
     field_status_stylesheet,
+    grid_selection,
+    grid_frame,
+    GRID_FRAME_RADIUS,
+    GRID_HOVER_ALPHA,
     hover_text,
     pane_edge,
     popup_edge,
@@ -438,6 +443,13 @@ class Chrome(QObject):
                     import traceback
 
                     traceback.print_exc()
+        elif t == QEvent.Type.Polish and isinstance(obj, QListView) and is_cover_grid(obj):
+            try:
+                attach_grid_frame(obj, self)
+            except Exception:
+                import traceback
+
+                traceback.print_exc()
         elif t == QEvent.Type.Polish and isinstance(obj, QGroupBox):
             try:
                 mark_plain_group(obj)
@@ -480,6 +492,7 @@ class Chrome(QObject):
                     update_sections_view(view, self.mode is not None)
         self.attach_tree_hover()
         update_field_status(self)
+        patch_cover_grid(self)  # once calibre has loaded the cover grid
         for top in self.app.topLevelWidgets():
             for bar in top.findChildren(QToolBar):
                 for child in bar.children():
@@ -493,6 +506,9 @@ class Chrome(QObject):
                 if not isinstance(button.parentWidget(), QToolBar):
                     self.label_buttons.attach(button)
                     button.update()
+            for view in top.findChildren(QListView):
+                if is_cover_grid(view):
+                    attach_grid_frame(view, self)
             for box in top.findChildren(QGroupBox):
                 if box.property(PLAIN_GROUP):
                     update_plain_group(box, mode is not None)
@@ -1074,6 +1090,188 @@ def patch_panel_edges(chrome):
     handle_class.paintEvent = paintEvent
 
 
+def is_cover_grid(widget):
+    cls = type(widget)
+    return cls.__name__ == 'GridView' and cls.__module__ == 'calibre.gui2.library.alternate_views'
+
+
+class GridFrame(QWidget):
+    """The cover grid's edge with round corners, drawn over it: the window's color outside the
+    corners and a thin line, smoothed. calibre paints the grid's color, or its texture, itself,
+    so an edge from the stylesheet, with room inside it, would show neither in that room. The
+    pointer goes through it. Nothing is drawn while the theme is off."""
+
+    def __init__(self, view, chrome):
+        super().__init__(view)
+        self.chrome = chrome
+        self.pending = False  # a sync is waiting for the event loop
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        view.installEventFilter(self)
+        for child in view.children():
+            if child.isWidgetType() and child is not self:
+                child.installEventFilter(self)
+        self.sync()
+        self.show()
+
+    def sync(self):
+        self.setGeometry(self.parentWidget().rect())
+        self.raise_()
+
+    def eventFilter(self, obj, event):
+        t = event.type()
+        view = self.parentWidget()
+        if obj is view:
+            if t == QEvent.Type.ChildAdded:
+                child = event.child()
+                if child.isWidgetType() and child is not self:
+                    child.installEventFilter(self)
+            wanted = t in (QEvent.Type.Resize, QEvent.Type.Show, QEvent.Type.LayoutRequest, QEvent.Type.ChildAdded)
+        else:
+            # The scrollbars' parts are raised over all else as they show.
+            wanted = t in (QEvent.Type.Show, QEvent.Type.ZOrderChange)
+        if wanted and not self.pending:
+            # After Qt is done with the change.
+            self.pending = True
+            QTimer.singleShot(0, self.synced)
+        return False
+
+    def synced(self):
+        self.pending = False
+        self.sync()
+
+    def paintEvent(self, event):
+        mode = self.chrome.mode
+        if mode is None:
+            return
+        colors = grid_frame(mode)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r = QRectF(self.rect())
+        edge = QPainterPath()
+        edge.addRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), GRID_FRAME_RADIUS, GRID_FRAME_RADIUS)
+        whole = QPainterPath()
+        whole.addRect(r)
+        p.fillPath(whole.subtracted(edge), QColor(colors['outside']))
+        pen = QPen(QColor(colors['line']))
+        pen.setWidthF(1)
+        p.strokePath(edge, pen)
+        p.end()
+
+
+def attach_grid_frame(view, chrome):
+    if getattr(view, 'lectrix_themes_frame', None) is None:
+        view.lectrix_themes_frame = GridFrame(view, chrome)
+    else:
+        view.lectrix_themes_frame.update()
+
+
+GRID_OUTLINE = 2  # the width of the accent line round a selected cover in the cover grid
+GRID_RADIUS = 8  # its corners, when calibre's covers have square ones
+
+
+def patch_cover_grid(chrome):
+    """calibre's cover grid fills the place of a selected cover, of one under the pointer and
+    of the current one with its style's highlight, cut to the covers' round corners by a clip, which Qt doesn't
+    smooth. While the theme is on, a selected cover has an accent line round its place instead,
+    and one under the pointer a fainter one, smoothly drawn, with corners that follow the
+    covers' (Look & feel's cover corner radius)."""
+    views = sys.modules.get('calibre.gui2.library.alternate_views')
+    delegate = getattr(views, 'CoverDelegate', None)
+    if delegate is None:
+        return
+    original = delegate.paint
+    if getattr(original, 'lectrix_themes', False):
+        return
+
+    def paint(self, painter, option, index):
+        mode = chrome.mode
+        selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
+        if mode is None:
+            return original(self, painter, option, index)
+        rect = QRectF(option.rect)
+        # Without the states the style fills a cover's place for: selected, under the pointer,
+        # and current (the focus), for which it gives a faint fill of the selection's color.
+        plain = QStyleOptionViewItem(option)
+        plain.state &= ~(QStyle.StateFlag.State_Selected | QStyle.StateFlag.State_MouseOver | QStyle.StateFlag.State_HasFocus)
+        original(self, painter, plain, index)
+        if not (selected or hovered):
+            return
+        r, relative = cover_radius()
+        half = GRID_OUTLINE / 2
+        line = rect.adjusted(half, half, -half, -half)
+        color = QColor(grid_selection(mode))
+        if not selected:
+            color.setAlphaF(GRID_HOVER_ALPHA)
+        pen = QPen(color)
+        pen.setWidthF(GRID_OUTLINE)
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        if r > 0:
+            # The cover is drawn this far inside the place, with these corners: the line's,
+            # the gap further out, follow them, so the gap is as wide at the corners as along
+            # the sides. In percent, Qt takes a corner as that much of half each side.
+            margin = getattr(self, 'MARGIN', 4)
+            gap = margin - half
+            if relative:
+                rx = r / 100 * (rect.width() - 2 * margin) / 2 + gap
+                ry = r / 100 * (rect.height() - 2 * margin) / 2 + gap
+            else:
+                rx = ry = r + gap
+            painter.drawRoundedRect(line, rx, ry)
+        else:
+            painter.drawRoundedRect(line, GRID_RADIUS, GRID_RADIUS)
+        painter.restore()
+
+    paint.lectrix_themes = True
+    delegate.paint = paint
+
+
+def cover_radius():
+    "Look & feel's cover corner radius: (radius, whether in percent)."
+    try:
+        from calibre.gui2 import gprefs
+
+        return gprefs['cover_corner_radius'], gprefs['cover_corner_radius_unit'] == '%'
+    except Exception:
+        return 0, False
+
+
+def patch_cover_corners(chrome):
+    """calibre rounds the corners of covers (in the cover grid, Book details, Edit metadata) by
+    clipping them to a shape with round corners, in its clip_border_radius(). Qt smooths a clip
+    only when the painter antialiases, which the cover grid's doesn't: its covers' corners were
+    jagged. While the theme is on, the clip is made with antialiasing on, and the painter is put
+    back as it was after. Modules that took the function by name get the new one too."""
+    import contextlib
+
+    gui2 = sys.modules.get('calibre.gui2')
+    original = getattr(gui2, 'clip_border_radius', None)
+    if original is None or getattr(original, 'lectrix_themes', False):
+        return
+
+    @contextlib.contextmanager
+    def clip_border_radius(painter, rect):
+        if chrome.mode is None:
+            with original(painter, rect):
+                yield
+            return
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        try:
+            with original(painter, rect):
+                yield
+        finally:
+            painter.restore()
+
+    clip_border_radius.lectrix_themes = True
+    for module in list(sys.modules.values()):
+        if getattr(module, 'clip_border_radius', None) is original:
+            module.clip_border_radius = clip_border_radius
+
+
 def patch_field_status(chrome):
     """calibre edges a field it has checked (the title and authors in Edit metadata, the
     search box) in green or red, in a stylesheet of the field's own with 3 px corners, which
@@ -1571,6 +1769,8 @@ def install():
     patch_panel_edges(chrome)
     patch_preference_tiles(chrome)
     patch_field_status(chrome)
+    patch_cover_grid(chrome)
+    patch_cover_corners(chrome)
     if patch_tree_hover(chrome):
         # Views that use the hover style restyle themselves on this signal.
         app.palette_changed.emit()
