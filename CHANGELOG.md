@@ -13,6 +13,7 @@
 * Preferences has no frame round its cards or round the page that opens when you click one. The conversion settings' pages have a thin edge with round corners, as Look & feel's, in place of the square frame.
 * Dividers between groups of settings are one thin line, as Lectrix's, rather than a dark and a light line.
 * Lists with a checkbox on each row, such as the fields to show in Look & feel → Book details, have room round the checkboxes, so they no longer touch.
+* Tooltips no longer show black corners. On Windows 11 the system rounds them, as it does menus, and they fade in, as Lectrix's do, where Windows would roll them in.
 
 ## 1.3.0
 

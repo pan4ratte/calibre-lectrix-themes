@@ -269,7 +269,7 @@ def arrow_files(mode):
 
 def write_arrows(mode):
     "Write a mode's arrow images to calibre's cache folder, and give the stylesheet using them."
-    return stylesheet(mode, arrow_files(mode).__getitem__)
+    return stylesheet(mode, arrow_files(mode).__getitem__, system_corners())
 
 
 # DwmSetWindowAttribute attributes (Windows 11; the colors are ignored on Windows 10).
@@ -281,6 +281,12 @@ DWMWA_COLOR_DEFAULT = 0xFFFFFFFF
 DWMWA_WINDOW_CORNER_PREFERENCE = 33
 DWMWCP_DEFAULT = 0
 DWMWCP_ROUND = 2  # 8 px, as Lectrix's menus
+DWMWCP_ROUNDSMALL = 3  # 4 px, for tooltips
+
+
+def system_corners():
+    "Whether Windows rounds windows' corners: Windows 11."
+    return sys.platform == 'win32' and sys.getwindowsversion().build >= 22000
 
 
 def _set_dwm(hwnd, attribute, value):
@@ -322,17 +328,25 @@ def is_rounded_popup(widget):
     return isinstance(widget, QMenu) or widget.metaObject().className() == 'QComboBoxPrivateContainer'
 
 
-def style_tooltip(tip, polishing):
-    '''Fit a tooltip to the stylesheet's box. A tooltip is made afresh each time it shows, and
-    polished before its window exists: its window can still be made see-through then, so the
-    stylesheet's round corners show, and without the shadow Lectrix's tooltips don't have.
+def style_tooltip(tip, polishing, mode):
+    '''Round a tooltip's corners and fit it to the stylesheet's box. A tooltip is made afresh
+    each time it shows, and polished before its window exists: it loses the shadow Lectrix's
+    tooltips don't have then. On Windows 11 the system rounds its window as it shows, with an
+    edge of the stylesheet's color, as it does menus. Elsewhere its window is made see-through
+    as it is polished, so the stylesheet's round corners show. A see-through window that
+    Windows can't draw so shows black corners, so Windows 11 doesn't get one.
     As it shows, the margin Qt adds on top of the stylesheet's padding goes, and the
     tooltip takes the size of the stylesheet's box alone. Long text wraps at Lectrix's
     width, rather than at the narrow one Qt picks.'''
     if polishing:
-        tip.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        if not system_corners():
+            tip.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         tip.setWindowFlag(Qt.WindowType.NoDropShadowWindowHint, True)
         return
+    if system_corners():
+        hwnd = int(tip.winId())
+        _set_dwm(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUNDSMALL)
+        _set_dwm(hwnd, DWMWA_BORDER_COLOR, colorref(popup_edge(mode)['border']))
     tip.setMargin(0)
     tip.setIndent(0)
     if not tip.wordWrap():
@@ -342,6 +356,24 @@ def style_tooltip(tip, polishing):
     width = min(tip.sizeHint().width(), TOOLTIP_MAX_WIDTH)
     tip.setWordWrap(True)
     tip.resize(width, tip.heightForWidth(width))
+
+
+def update_tooltip_effect(enabled):
+    """Fade tooltips in, as Lectrix does, where Windows rolls them in. Qt rolls a tooltip in
+    through a copy of it in a window of its own that can't be see-through, so its round
+    corners showed black; its fade works on the tooltip itself. Put back the roll when the
+    theme is turned off."""
+    app = QApplication.instance()
+    roll, fade = Qt.UIEffect.UI_AnimateTooltip, Qt.UIEffect.UI_FadeTooltip
+    swapped = getattr(app, 'lectrix_themes_tooltip_roll', False)
+    if enabled and not swapped and QApplication.isEffectEnabled(roll) and not QApplication.isEffectEnabled(fade):
+        app.lectrix_themes_tooltip_roll = True
+        QApplication.setEffectEnabled(roll, False)
+        QApplication.setEffectEnabled(fade, True)
+    elif not enabled and swapped:
+        app.lectrix_themes_tooltip_roll = False
+        QApplication.setEffectEnabled(fade, False)
+        QApplication.setEffectEnabled(roll, True)
 
 
 class Chrome(QObject):
@@ -377,7 +409,7 @@ class Chrome(QObject):
         elif t in (QEvent.Type.Polish, QEvent.Type.Show) and obj.isWidgetType() and obj.metaObject().className() == 'QTipLabel':
             if self.mode:
                 try:
-                    style_tooltip(obj, t == QEvent.Type.Polish)
+                    style_tooltip(obj, t == QEvent.Type.Polish, self.mode)
                 except Exception:
                     pass
         return False
@@ -392,6 +424,7 @@ class Chrome(QObject):
         mode = self.mode
         self.update_stylesheet(mode)
         update_font(self.app, self.enabled and font_enabled())
+        update_tooltip_effect(self.enabled)
         refresh_preference_tiles(self.app)
         for window in self.app.topLevelWindows():
             if window.isVisible():

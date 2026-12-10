@@ -272,9 +272,10 @@ SECTION_ICON = 16
 SECTION_SPACING = 1
 
 
-def stylesheet(mode, arrow):
+def stylesheet(mode, arrow, system_corners=False):
     '''Added to calibre's own stylesheet. arrow(name) gives an arrow's image path, for the
-    names arrow_images() gives.'''
+    names arrow_images() gives. system_corners: Windows rounds the tooltips' windows, so their
+    box is square.'''
     T, B = TOKENS[mode], BLENDS[mode]
     return f'''
 /* Fields: the surface with a thin edge, a step stronger under the pointer, the accent when
@@ -773,13 +774,14 @@ QMenu::separator {{
     margin: 4px 6px;
 }}
 /* Tooltips as Lectrix's, without the tail: flat, in the menus' color with their thin edge,
-   round corners, 12 px text and no shadow. chrome.py makes the window around them see-through,
-   so the corners show what is under them. */
+   round corners, 12 px text and no shadow. On Windows 11 the system rounds their windows, as
+   it does menus (chrome.py); elsewhere chrome.py makes the window round them see-through, so
+   the box's own round corners show what is under them. */
 QToolTip {{
     background-color: {T['menu']};
     color: {T['fg']};
     border: 1px solid {T['line_strong']};
-    border-radius: 6px;
+    border-radius: {0 if system_corners else 6}px;
     padding: 4px 8px;
     font-size: 12px;
 }}
