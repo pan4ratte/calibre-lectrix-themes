@@ -24,6 +24,7 @@
 * Lists in dialogs, such as the formats in Edit metadata, have a thin edge with round corners in place of the square frame.
 * The comments editor has one edge round its text, not a second one round its tabs as well. Its text box has round corners and the fields' edge, and there is more room round it and its buttons.
 * Groups of settings, such as Comments in Edit metadata, have a thin edge with round corners, as tabbed pages do. Change cover in Edit metadata has none, as its buttons have their own, and its buttons line up with its title.
+* Checked items in menus, and the chosen one of several, have a thin tick in the text color, as Lectrix's menus have, in place of the heavy one.
 * Date fields that open a calendar, such as Date and Published in Edit metadata, have a plain arrow like the dropdowns', without a box round it.
 * The dividers between buttons on the toolbar are one thin line in the theme's line color, one screen pixel wide at any display scaling, so they all look the same.
 

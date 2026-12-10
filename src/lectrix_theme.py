@@ -211,6 +211,7 @@ CHECKS = {
     'check': 'M3.5 8.5l3 3 6-7',
     'partial': 'M4 8h8',
 }
+MENU_CHECK_SCALE = 0.75  # a menu item's tick, to a checkbox's
 # The Tag browser's chevrons: Lucide's chevron-right and chevron-down, on its 24 px grid.
 CHEVRONS = {
     'chevron-right': 'm9 18 6-6-6-6',
@@ -240,6 +241,16 @@ def arrow_images(mode):
             '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
             f'<path d="{path}" fill="none" stroke="{T["accent_fg"]}" stroke-width="2" '
             'stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        )
+    # A menu item's check mark, as Lectrix's menus show one: the tick alone, in the text color.
+    # Smaller than a checkbox's, in the middle of the same room, with a line as thick.
+    tick, scale = CHECKS['check'], MENU_CHECK_SCALE
+    for suffix, color in (('', T['fg']), ('-disabled', B['disabled'])):
+        ans['menu-check' + suffix] = (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
+            f'<g transform="translate(8 8) scale({scale}) translate(-8 -8)">'
+            f'<path d="{tick}" fill="none" stroke="{color}" stroke-width="{1.6 / scale:.2f}" '
+            'stroke-linecap="round" stroke-linejoin="round"/></g></svg>'
         )
     for name, path in CHEVRONS.items():
         # At Lectrix's 16 px, cut down to the 10 px the chevrons take up, so nothing empty
@@ -1060,6 +1071,18 @@ QMenu::item:disabled {{
    in so they sit as far from the edge as from the item's top and bottom. */
 QMenu::icon, QMenu::indicator {{
     left: 6px;
+}}
+/* A checked item, or the chosen one of several, has a thin tick in the text color, as Lectrix's
+   menus have, rather than Qt's heavy one; an unchecked item has none. */
+QMenu::indicator {{
+    width: 16px;
+    height: 16px;
+}}
+QMenu::indicator:checked {{
+    image: url({arrow('menu-check')});
+}}
+QMenu::indicator:checked:disabled {{
+    image: url({arrow('menu-check-disabled')});
 }}
 QMenu::separator {{
     height: 1px;
