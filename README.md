@@ -1,5 +1,8 @@
 <div align="center">
-  <img src="images/logo.svg" width="128" height="128" alt="Lectrix themes logo">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.svg">
+    <img src="images/logo.svg" width="271" height="128" alt="Lectrix themes logo: the calibre icon plus the Lectrix icon">
+  </picture>
   <h1>Lectrix themes for calibre</h1>
   <p>Lectrix's light and dark themes for calibre<br>Official pair of the <a href="https://github.com/pan4ratte/calibre-modern-gnome">Calibre Modern GNOME</a> icon theme</p>
 </div>
