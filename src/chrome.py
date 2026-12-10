@@ -42,6 +42,7 @@ from qt.core import (
     QStyleOptionToolButton,
     QStyleOptionViewItem,
     Qt,
+    QTextLayout,
     QToolButton,
     QTimer,
     QToolBar,
@@ -1350,7 +1351,6 @@ def patch_preference_tiles(chrome):
     original = getattr(category, 'update_button_widths', None)
     if original is None or getattr(original, 'lectrix_themes', False):
         return
-    wrap = getattr(main, 'wrap_preference_button_text', None)
     separator = getattr(main, 'SectionSeparator', None)
     shadows = CardShadows(chrome, category)
 
@@ -1367,9 +1367,7 @@ def patch_preference_tiles(chrome):
                 button.setFixedHeight(PREFERENCE_CARD_HEIGHT)
                 set_card_icon(button, True)
                 set_card_lift(button, True, chrome)
-                if wrap is not None:
-                    width = button.minimumWidth() - PREFERENCE_CARD_INSET
-                    button.setText(wrap(text, width, button.fontMetrics()))
+                button.setText(wrap_card_text(text, button.minimumWidth() - PREFERENCE_CARD_INSET, button.font()))
             else:
                 button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
                 button.setMinimumHeight(0)
@@ -1379,6 +1377,116 @@ def patch_preference_tiles(chrome):
 
     update_button_widths.lectrix_themes = True
     category.update_button_widths = update_button_widths
+
+    browser = getattr(main, 'Browser', None)
+    original_widths = getattr(browser, 'update_category_widths', None)
+    if original_widths is None or getattr(original_widths, 'lectrix_themes', False):
+        return
+
+    def update_category_widths(self):
+        # Before calibre shares the width out, so it shares what the new margins leave.
+        try:
+            align_preference_page(self, chrome.mode is not None)
+        except Exception:
+            import traceback
+
+            traceback.print_exc()
+        original_widths(self)
+
+    update_category_widths.lectrix_themes = True
+    browser.update_category_widths = update_category_widths
+
+
+def wrap_card_text(text, width, font):
+    """A Preferences card's name in lines that fit its width. Measured as Qt measures a line
+    before it cuts it short with an ellipsis, which can come out a few pixels wider than
+    calibre's measure."""
+    def advance(line):
+        layout = QTextLayout(line.replace('&&', '&'), font)
+        layout.beginLayout()
+        row = layout.createLine()
+        if row.isValid():
+            row.setLineWidth(1e6)  # one line, unbroken
+        layout.endLayout()
+        return row.naturalTextWidth() if row.isValid() else 0
+
+    lines, line = [], ''
+    for word in text.split():
+        candidate = word if not line else line + ' ' + word
+        if line and advance(candidate) > width:
+            lines.append(line)
+            line = word
+        else:
+            line = candidate
+    if line:
+        lines.append(line)
+    return '\n'.join(lines) or text
+
+
+def align_preference_page(browser, card):
+    """Line the categories' names and the cards' edges up with the icon in the window's
+    header while the theme is on, at the left and as far in at the right. calibre's margins
+    come back when it is turned off."""
+    container = browser.widget()
+    layout = container.layout() if container is not None else None
+    if layout is None:
+        return
+    categories = [w for w in getattr(browser, 'widgets', ()) if w.layout() is not None]
+    saved = getattr(browser, 'lectrix_themes_margins', None)
+    if not card:
+        if saved is not None:
+            browser.lectrix_themes_margins = None
+            layout.setContentsMargins(saved)
+            for category in categories:
+                margins = getattr(category, 'lectrix_themes_margins', None)
+                if margins is not None:
+                    category.lectrix_themes_margins = None
+                    category.layout().setContentsMargins(margins)
+                category.label.setIndent(-1)
+        return
+    if saved is not None and not browser.isVisible():
+        return  # a page is open, with its own icon in the header: keep the cards where they are
+    dialog = browser.window()
+    left = header_icon_left(dialog)
+    if left is None:
+        return  # the dialog is still being made: again when it is laid out
+    # The page starts where the dialog's layout puts it, as the header does.
+    side = max(0, left - dialog.layout().contentsMargins().left() - browser.frameWidth() - CARD_MARGIN)
+    if saved is None:
+        browser.lectrix_themes_margins = layout.contentsMargins()
+    m = layout.contentsMargins()
+    layout.setContentsMargins(0, m.top(), 0, m.bottom())
+    for category in categories:
+        cl = category.layout()
+        if getattr(category, 'lectrix_themes_margins', None) is None:
+            category.lectrix_themes_margins = cl.contentsMargins()
+        m = cl.contentsMargins()
+        cl.setContentsMargins(side, m.top(), side, m.bottom())
+        # The name over the card's edge, not the room round the card.
+        category.label.setIndent(CARD_MARGIN)
+
+
+def header_icon_left(dialog):
+    "Where the visible part of the icon in Preferences' header starts, from the dialog's left."
+    bar = getattr(dialog, 'title_bar', None)
+    icon = getattr(bar, 'icon', None)
+    if icon is None or bar.layout() is None or dialog.layout() is None:
+        return None
+    left = dialog.layout().contentsMargins().left() + bar.layout().contentsMargins().left()
+    size = getattr(icon, 'icon_size', icon.sizeHint().width())
+    left += (icon.sizeHint().width() - size) // 2  # calibre centers it in its widget
+    pixmap = getattr(icon, 'pixmap', None)
+    if pixmap is not None and not pixmap.isNull():
+        # Skip the clear columns at the icon's left.
+        image = pixmap.toImage()
+        clear = 0
+        for x in range(image.width()):
+            if any(image.pixelColor(x, y).alpha() > 64 for y in range(image.height())):
+                break
+            clear += 1
+        scale = image.width() / size if size else 1
+        left += round(clear / scale)
+    return left
 
 
 def set_card_icon(button, card):
@@ -1676,11 +1784,22 @@ class CardShadows(QObject):
 
 
 def refresh_preference_tiles(app):
-    "Resize an open Preferences' buttons when the theme is turned on or off."
-    category = getattr(sys.modules.get('calibre.gui2.preferences.main'), 'Category', None)
+    "Resize an open Preferences' buttons, and set its margins, when the theme is turned on or off."
+    main = sys.modules.get('calibre.gui2.preferences.main')
+    category = getattr(main, 'Category', None)
+    browser = getattr(main, 'Browser', None)
     if category is None:
         return
     for top in app.topLevelWidgets():
+        if browser is not None:
+            browsers = top.findChildren(browser)
+            for widget in browsers:
+                try:
+                    widget.update_category_widths()  # the categories' buttons too
+                except Exception:
+                    pass
+            if browsers:
+                continue
         for widget in top.findChildren(category):
             try:
                 widget.update_button_widths()

@@ -11,6 +11,7 @@
 * The plugin's toolbar button has Lectrix's upright icon, a page taller than it is wide, in place of the square one.
 * The sections down the left of Preferences → Look & feel and of the conversion pages (Common options, Input options, Output options) look like the groups in Lectrix's Settings: no white box round them, each a row with round corners and a small icon, tinted under the pointer, and the chosen one filled with the selection's tint, icon and all.
 * Preferences has no frame round its cards or round the page that opens when you click one. The conversion settings' pages have a thin edge with round corners, as Look & feel's, in place of the square frame.
+* In Preferences, the names of the categories and the cards' edges line up with calibre's icon at the top of the window. A card's name that takes two lines no longer loses letters in the middle at some widths.
 * Dividers between groups of settings are one thin line, as Lectrix's, rather than a dark and a light line.
 * Lists with a checkbox on each row, such as the fields to show in Look & feel → Book details, have room round the checkboxes, so they no longer touch.
 * Tooltips no longer show black corners. On Windows 11 the system rounds them, as it does menus, and they fade in, as Lectrix's do, where Windows would roll them in.
