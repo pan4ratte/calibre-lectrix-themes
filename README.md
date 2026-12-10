@@ -115,13 +115,13 @@ Calibre doesn't tell plugins when they're removed, so untick this before removin
 
 [Calibre Modern GNOME](https://github.com/pan4ratte/calibre-modern-gnome) is the official icon theme for Lectrix themes, by the same author. Its clean, modern icons, based on Ubuntu's Yaru-Blue style, suit the themes' flat look. It's a separate project, so each works without the other.
 
-The theme is in alpha testing and has no release package yet. Until it does, install it with calibre's own way of replacing icons:
+The theme is in calibre's own list of icon themes. To install it:
 
-1. In calibre, open Preferences → Advanced → Miscellaneous, and click **Open calibre configuration folder**.
-2. Create a `resources` folder there if it doesn't exist. Copy the theme's `images` folder into it, so the icons end up in `resources/images`.
+1. In calibre, open Preferences → Look & feel → Main interface, and click **Change icon theme**.
+2. Choose **Calibre Modern GNOME** in the list, and click **OK**.
 3. Restart calibre.
 
-To go back to calibre's own icons, delete `resources/images` and restart.
+To go back to calibre's own icons, choose **Default icons** in the same list.
 
 ## Building
 
