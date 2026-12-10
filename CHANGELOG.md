@@ -15,6 +15,8 @@
 * Lists with a checkbox on each row, such as the fields to show in Look & feel → Book details, have room round the checkboxes, so they no longer touch.
 * Tooltips no longer show black corners. On Windows 11 the system rounds them, as it does menus, and they fade in, as Lectrix's do, where Windows would roll them in.
 * Toolbar buttons look like Lectrix's: plain until you point at them, then a faint tint with round corners in place of the raised box, the arrow of a button with a menu included, and the selection's tint while pressed. A button with a menu has its icon centered, and its arrow just right of its label, the two looking centered under the icon. Clicking the arrow, or next to it, opens the menu.
+* Buttons with an icon outside the toolbar, such as the cover's buttons in Edit metadata and the small buttons beside its fields, look like the other buttons: flat, with round corners and a thin edge, rather than raised and shaded. Those with a label have more room between icon and label, and an arrow at the right if they have a menu; clicking the arrow opens the menu. Buttons that are flat until you point at them, such as those over the comments editor, stay flat, as the toolbar's do.
+* Date fields that open a calendar, such as Date and Published in Edit metadata, have a plain arrow like the dropdowns', without a box round it.
 * The dividers between buttons on the toolbar are one thin line in the theme's line color, one screen pixel wide at any display scaling, so they all look the same.
 
 ## 1.3.0

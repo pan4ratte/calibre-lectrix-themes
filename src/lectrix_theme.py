@@ -276,6 +276,23 @@ TOOLBAR_ARROW_SIZE = 10
 TOOLBAR_ARROW_NUDGE = 3
 TOOLBAR_BUTTON_INSET = 3  # a toolbar button's edge and padding, top and bottom
 
+# A button with an icon and its label beside it, outside the toolbar, as chrome.py paints it:
+# its padding at each side, the gap between icon and label, and the room of the arrow of one
+# with a menu, at its right, after the label.
+LABEL_BUTTON_PADDING = 8
+LABEL_BUTTON_GAP = 6
+LABEL_BUTTON_ARROW_GAP = 6
+LABEL_BUTTON_ARROW_SIZE = 10
+LABEL_BUTTON_QT_GAP = 4  # the gap Qt sizes such a button for
+
+
+def label_button_padding(menu):
+    "The stylesheet's padding of such a button: room for what chrome.py paints more than Qt."
+    right = LABEL_BUTTON_PADDING + LABEL_BUTTON_GAP - LABEL_BUTTON_QT_GAP
+    if menu:
+        right += LABEL_BUTTON_ARROW_GAP + LABEL_BUTTON_ARROW_SIZE
+    return f'3px {right}px 3px {LABEL_BUTTON_PADDING}px'
+
 # The sections of Look & feel, as the groups of Lectrix's Settings: rows 32 px high with a
 # 16 px icon and 2 px between them. Their padding (top and bottom, sides), and Qt's room round
 # each row, which is half the gap.
@@ -421,6 +438,19 @@ QAbstractSpinBox::up-arrow:disabled, QAbstractSpinBox::up-arrow:off {{
 QAbstractSpinBox::down-arrow:disabled, QAbstractSpinBox::down-arrow:off {{
     image: url({arrow('down-disabled')});
 }}
+/* A date field that opens a calendar, such as Date and Published in Edit metadata: its arrow
+   part as a dropdown's, without the edge Qt draws round it. */
+QDateTimeEdit::drop-down {{
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    width: 22px;
+    border: none;
+    background-color: transparent;
+}}
+QDateTimeEdit::down-arrow {{
+    width: 12px;
+    height: 12px;
+}}
 
 /* Checkboxes, as Lectrix's: a box with round corners on the fields' color, edged in the muted
    text color, a step stronger under the pointer, filled with the accent and ticked when on.
@@ -512,6 +542,76 @@ QPushButton::menu-indicator {{
     width: 10px;
     height: 10px;
     right: -6px;
+}}
+/* calibre's buttons with an icon, such as those of Edit metadata (the cover's buttons, the
+   small ones beside the fields), look the same. One with a menu and no label has a small arrow
+   in its corner. The toolbar's buttons and the Preferences cards are styled below, and take back
+   each state here. */
+QToolButton {{
+    background-color: {T['button']};
+    color: {T['fg']};
+    border: 1px solid {T['line']};
+    border-radius: 6px;
+    padding: 3px;
+}}
+QToolButton:hover {{
+    background-color: {T['button_hover']};
+    border-color: {T['line_strong']};
+}}
+QToolButton:pressed, QToolButton:checked {{
+    background-color: {B['selected']};
+    border-color: {T['line_strong']};
+}}
+QToolButton:disabled {{
+    background-color: {B['button_disabled']};
+    color: {B['disabled']};
+    border-color: {T['line']};
+}}
+/* One with its label beside its icon: chrome.py marks it and paints its icon, its label and
+   its arrow, with this room for them. */
+QToolButton[lectrix_themes_label="plain"] {{
+    padding: {label_button_padding(False)};
+}}
+QToolButton[lectrix_themes_label="menu"] {{
+    padding: {label_button_padding(True)};
+}}
+/* One that Qt keeps flat until pointed at (an auto-raise button), such as those over the
+   comments editor: as the toolbar's buttons. */
+QToolButton[autoRaise="true"] {{
+    background-color: transparent;
+    border-color: transparent;
+}}
+QToolButton[autoRaise="true"]:hover {{
+    background-color: {B['hover_chrome']};
+    border-color: transparent;
+}}
+QToolButton[autoRaise="true"]:pressed, QToolButton[autoRaise="true"]:checked {{
+    background-color: {B['selected']};
+    border-color: transparent;
+}}
+QToolButton[autoRaise="true"]:disabled {{
+    background-color: transparent;
+    border-color: transparent;
+}}
+QToolButton::menu-indicator {{
+    image: url({arrow('down')});
+    subcontrol-origin: padding;
+    subcontrol-position: bottom right;
+    width: 8px;
+    height: 8px;
+}}
+QToolButton::menu-indicator:disabled {{
+    image: url({arrow('down-disabled')});
+}}
+QToolButton::menu-button {{
+    background-color: transparent;
+    border: none;
+    width: 14px;
+}}
+QToolButton::menu-arrow {{
+    image: url({arrow('down')});
+    width: 10px;
+    height: 10px;
 }}
 
 /* Scrollbars: 10 px, no track, a 6 px rounded thumb, and a triangle in a 12 px button at
@@ -731,6 +831,17 @@ Browser Category QToolButton {{
     margin: {CARD_MARGIN}px;
     padding: 8px 12px;
 }}
+Browser Category QToolButton[autoRaise="true"] {{
+    background-color: {T['raised']};
+    border-color: transparent;
+}}
+Browser Category QToolButton:hover, Browser Category QToolButton:pressed,
+Browser Category QToolButton:checked, Browser Category QToolButton:disabled,
+Browser Category QToolButton[autoRaise="true"]:hover, Browser Category QToolButton[autoRaise="true"]:pressed,
+Browser Category QToolButton[autoRaise="true"]:checked, Browser Category QToolButton[autoRaise="true"]:disabled {{
+    background-color: {T['raised']};
+    border-color: transparent;
+}}
 
 /* Dividers, horizontal and vertical (QFrame's HLine and VLine shapes): one thin line in the
    line color, as Lectrix's, rather than Qt's sunken pair of a dark and a light line. */
@@ -764,9 +875,15 @@ QToolBar QToolButton {{
 }}
 QToolBar QToolButton:hover {{
     background-color: {B['hover_chrome']};
+    border-color: transparent;
 }}
 QToolBar QToolButton:pressed, QToolBar QToolButton:checked {{
     background-color: {B['selected']};
+    border-color: transparent;
+}}
+QToolBar QToolButton:disabled {{
+    background-color: transparent;
+    border-color: transparent;
 }}
 QToolBar QToolButton::menu-button {{
     background-color: transparent;
