@@ -157,8 +157,9 @@ def title_bar(mode):
 
 
 def pane_edge(mode):
-    '''The edge between a side panel and the book list, as Lectrix's side panes have: the
-    panel's color up to a thin line, and the accent line of its resizer under the pointer.'''
+    '''The handle between a side panel and the book list: the panel's color, and the accent
+    line of Lectrix's side panes' resizers under the pointer. The line color is the toolbar
+    dividers'.'''
     T = TOKENS[mode]
     return {'pane': T['chrome'], 'line': T['line'], 'hover': T['accent']}
 
@@ -714,10 +715,14 @@ QComboBox QAbstractItemView QScrollBar {{
     background: {T['menu']};
 }}
 
-/* The book list: no frame, so it meets the side panels at their edge line, as the pages meet
-   Lectrix's side panes. */
+/* The book list: a thin edge with round corners all round, as the tabs' pages have, with room
+   inside it so its header and rows keep clear of the corners. The handles between it and the
+   side panels draw no line of their own (chrome.py). */
 BooksView {{
-    border: none;
+    background-color: {T['surface']};
+    border: 1px solid {T['line']};
+    border-radius: 8px;
+    padding: 3px;
 }}
 
 /* Lists in dialogs, such as the formats in Edit metadata: a thin edge with round corners, as

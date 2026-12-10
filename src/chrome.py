@@ -1034,20 +1034,18 @@ def edge_side(handle):
     return 'top' if b.bottom() < h.top() else None
 
 
-def edge_rect(rect, side, width):
-    if side == 'left':
-        return QRect(rect.left(), rect.top(), width, rect.height())
-    if side == 'right':
-        return QRect(rect.right() - width + 1, rect.top(), width, rect.height())
-    if side == 'top':
-        return QRect(rect.left(), rect.top(), rect.width(), width)
-    return QRect(rect.left(), rect.bottom() - width + 1, rect.width(), width)
+def middle_line(rect, side, width):
+    "A line along the middle of a handle, as long as the handle."
+    if side in ('left', 'right'):
+        return QRect(rect.left() + (rect.width() - width) // 2, rect.top(), width, rect.height())
+    return QRect(rect.left(), rect.top() + (rect.height() - width) // 2, rect.width(), width)
 
 
 def patch_panel_edges(chrome):
     # The handles between the main window's panels and the book list are drawn by calibre's
-    # style as a bar with dots. Lectrix's side panes end in a thin line instead, which takes
-    # the accent while the pointer is on it.
+    # style as a bar with dots. Here they are the window's color, as the book list has an edge
+    # of its own, with an accent line along them while the pointer is on one, as Lectrix's
+    # side panes' resizers have.
     central = sys.modules.get('calibre.gui2.central')
     handle_class = getattr(central, 'SplitterHandle', None)
     if handle_class is None:
@@ -1069,9 +1067,7 @@ def patch_panel_edges(chrome):
         r = self.rect()
         p.fillRect(r, QColor(colors['pane']))
         if self.underMouse() or self.drag_start is not None:
-            p.fillRect(edge_rect(r, side, 2), QColor(colors['hover']))
-        else:
-            p.fillRect(edge_rect(r, side, 1), QColor(colors['line']))
+            p.fillRect(middle_line(r, side, 2), QColor(colors['hover']))
         p.end()
 
     paintEvent.lectrix_themes = True
