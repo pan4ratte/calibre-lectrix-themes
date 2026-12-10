@@ -264,6 +264,15 @@ CARD_EASE = (0.2, 0.8, 0.2, 1)
 # The room round a card: half of the 12 px gap between Lectrix's cards.
 CARD_MARGIN = 6
 
+# How far a toolbar button's menu arrow sits from the bottom of the part it is drawn in, to
+# line up with the label under the icon.
+TOOLBAR_ARROW_DROP = 6
+TOOLBAR_ARROW_ROOM = 12  # the arrow's room, on each side of such a button
+TOOLBAR_ARROW_PULL = 4  # how far the arrow is drawn in toward the label
+TOOLBAR_ARROW_GAP = 4  # between a label and its arrow, where chrome.py draws the arrow
+TOOLBAR_ARROW_SIZE = 10
+TOOLBAR_BUTTON_INSET = 3  # a toolbar button's edge and padding, top and bottom
+
 # The sections of Look & feel, as the groups of Lectrix's Settings: rows 32 px high with a
 # 16 px icon and 2 px between them. Their padding (top and bottom, sides), and Qt's room round
 # each row, which is half the gap.
@@ -740,6 +749,62 @@ QToolBar {{
     background-color: {T['chrome']};
     border: none;
     border-bottom: 1px solid {T['line']};
+}}
+/* Its buttons, as Lectrix's toolbar buttons: plain until hovered, then a faint tint with round
+   corners, no raised box; the selection's tint while pressed. A button with a menu keeps one
+   shape, its arrow part included. */
+QToolBar QToolButton {{
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 2px;
+}}
+QToolBar QToolButton:hover {{
+    background-color: {B['hover_chrome']};
+}}
+QToolBar QToolButton:pressed, QToolBar QToolButton:checked {{
+    background-color: {B['selected']};
+}}
+QToolBar QToolButton::menu-button {{
+    background-color: transparent;
+    border: none;
+    width: {TOOLBAR_ARROW_ROOM}px;
+}}
+QToolBar QToolButton::menu-arrow, QToolBar QToolButton::menu-indicator {{
+    image: url({arrow('down')});
+    width: 10px;
+    height: 10px;
+}}
+/* The arrow of a button with a menu sits just right of its label, on the label's line. Qt
+   centers the label across the whole button, arrow part included, so it ran under the arrow:
+   the button gets the arrow's room on both sides, which keeps icon and label centered, and
+   the arrow is pulled in to the label. popupMode 1 is a button with a menu part, 2 a button
+   that only opens its menu. */
+QToolBar QToolButton[popupMode="1"], QToolBar QToolButton[popupMode="2"] {{
+    padding-left: {TOOLBAR_ARROW_ROOM}px;
+    padding-right: {TOOLBAR_ARROW_ROOM}px;
+}}
+QToolBar QToolButton::menu-arrow {{
+    subcontrol-position: bottom left;
+    left: -{TOOLBAR_ARROW_PULL}px;
+    bottom: {TOOLBAR_ARROW_DROP + 2}px;
+}}
+QToolBar QToolButton::menu-indicator {{
+    subcontrol-origin: padding;
+    subcontrol-position: bottom right;
+    right: {TOOLBAR_ARROW_ROOM - 8}px;
+    bottom: {TOOLBAR_ARROW_DROP + 2}px;
+}}
+/* The dividers between its buttons: one thin line, as the other dividers. */
+QToolBar::separator:horizontal {{
+    background-color: {T['line']};
+    width: 1px;
+    margin: 8px 6px;
+}}
+QToolBar::separator:vertical {{
+    background-color: {T['line']};
+    height: 1px;
+    margin: 6px 8px;
 }}
 
 /* Menus and tooltips: flat, in the menus' color with a thin edge, hover a faint tint rather

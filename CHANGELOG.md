@@ -14,6 +14,8 @@
 * Dividers between groups of settings are one thin line, as Lectrix's, rather than a dark and a light line.
 * Lists with a checkbox on each row, such as the fields to show in Look & feel → Book details, have room round the checkboxes, so they no longer touch.
 * Tooltips no longer show black corners. On Windows 11 the system rounds them, as it does menus, and they fade in, as Lectrix's do, where Windows would roll them in.
+* Toolbar buttons look like Lectrix's: plain until you point at them, then a faint tint with round corners in place of the raised box, the arrow of a button with a menu included, and the selection's tint while pressed. A button with a menu has its icon centered, and its arrow just right of its label, the two centered together. Clicking the arrow, or next to it, opens the menu.
+* The dividers between buttons on the toolbar are one thin line in the theme's line color, one screen pixel wide at any display scaling, so they all look the same.
 
 ## 1.3.0
 

@@ -21,6 +21,7 @@ from qt.core import (
     QLinearGradient,
     QListView,
     QListWidget,
+    QMouseEvent,
     QScrollArea,
     QStackedWidget,
     QTabWidget,
@@ -35,10 +36,13 @@ from qt.core import (
     QRect,
     QRectF,
     QSize,
+    QStyle,
+    QStyleOptionToolButton,
     QStyleOptionViewItem,
     Qt,
     QToolButton,
     QTimer,
+    QToolBar,
     QTransform,
     QVariantAnimation,
 )
@@ -67,6 +71,10 @@ from .lectrix_theme import (
     popup_edge,
     shadow_extent,
     shadow_profile,
+    TOOLBAR_ARROW_DROP,
+    TOOLBAR_ARROW_GAP,
+    TOOLBAR_ARROW_SIZE,
+    TOOLBAR_BUTTON_INSET,
     TOOLTIP_MAX_WIDTH,
     TREE_HOVER_RADIUS,
     TREE_INDENTATION,
@@ -383,6 +391,8 @@ class Chrome(QObject):
         self.enabled = theme_enabled()
         self.styled = {}  # hwnd: the mode its title bar has, or None when given back
         self.stylesheets = {mode: write_arrows(mode) for mode in MODES}
+        self.dividers = ToolbarDividers(self)
+        self.menu_buttons = ToolbarMenuButtons(self)
         app.palette_changed.connect(self.refresh)
         app.focusWindowChanged.connect(self.on_focus_window)
         app.focusChanged.connect(self.on_focus_widget)
@@ -406,6 +416,10 @@ class Chrome(QObject):
                 import traceback
 
                 traceback.print_exc()
+        elif t == QEvent.Type.Polish and obj.isWidgetType() and obj.metaObject().className() == DIVIDER:
+            self.dividers.attach(obj)
+        elif t == QEvent.Type.Polish and isinstance(obj, QToolButton) and isinstance(obj.parentWidget(), QToolBar):
+            self.menu_buttons.attach(obj)
         elif t in (QEvent.Type.Polish, QEvent.Type.Show) and obj.isWidgetType() and obj.metaObject().className() == 'QTipLabel':
             if self.mode:
                 try:
@@ -438,6 +452,15 @@ class Chrome(QObject):
                 if is_sections_view(view):
                     update_sections_view(view, self.mode is not None)
         self.attach_tree_hover()
+        for top in self.app.topLevelWidgets():
+            for bar in top.findChildren(QToolBar):
+                for child in bar.children():
+                    if child.isWidgetType() and child.metaObject().className() == DIVIDER:
+                        self.dividers.attach(child)
+                        child.update()
+                    elif isinstance(child, QToolButton):
+                        self.menu_buttons.attach(child)
+                        child.update()
 
     def attach_tree_hover(self):
         '''Give each Tag browser Lectrix's hover, once, and its indentation while the theme is
@@ -500,6 +523,169 @@ def drawn_aligned(index):
     leaves empty: a tag inside a category, or a group, with nothing inside it. Its icon then
     lines up under its parent's.'''
     return index.parent().isValid() and not index.model().hasChildren(index)
+
+
+DIVIDER = 'QToolBarSeparator'  # Qt's widget for a divider between a toolbar's buttons
+DIVIDER_INSET = 8  # its line's room at each end, as the stylesheet's margin
+
+
+class ToolbarDividers(QObject):
+    """Paints the dividers between a toolbar's buttons as one line a screen pixel wide. The
+    stylesheet's 1 px line is 1.5 screen pixels at 150 % scaling, which Qt draws one or two
+    pixels wide by where the divider falls, so dividers side by side differed."""
+
+    def __init__(self, chrome):
+        super().__init__(chrome)
+        self.chrome = chrome
+
+    def attach(self, divider):
+        divider.installEventFilter(self)  # once: Qt moves a filter installed again to the front
+
+    def eventFilter(self, obj, event):
+        if event.type() != QEvent.Type.Paint:
+            return False
+        mode = self.chrome.mode
+        if mode is None:
+            return False
+        try:
+            self.paint(obj, mode)
+        except Exception:
+            import traceback
+
+            traceback.print_exc()
+            return False
+        return True
+
+    def paint(self, divider, mode):
+        pen = QPen(QColor(pane_edge(mode)['line']))
+        pen.setWidth(0)  # a cosmetic pen: one screen pixel at any scaling
+        p = QPainter(divider)
+        p.setPen(pen)
+        r = divider.rect()
+        bar = divider.parentWidget()
+        if not isinstance(bar, QToolBar) or bar.orientation() == Qt.Orientation.Horizontal:
+            x = r.width() // 2
+            p.drawLine(QPoint(x, DIVIDER_INSET), QPoint(x, r.height() - 1 - DIVIDER_INSET))
+        else:
+            y = r.height() // 2
+            p.drawLine(QPoint(DIVIDER_INSET, y), QPoint(r.width() - 1 - DIVIDER_INSET, y))
+        p.end()
+
+
+class ToolbarMenuButtons(QObject):
+    """Paints a toolbar button that has a menu, with its label under its icon, so that its icon
+    is centered and its label and arrow are centered together, the arrow just right of the
+    label on its line. Qt lays icon and label out as one, with the arrow at the side. calibre's
+    style draws the button's tint, icon and label; this places them."""
+
+    def __init__(self, chrome):
+        super().__init__(chrome)
+        self.chrome = chrome
+        self.arrows = {}  # mode: the down arrow's icon
+
+    def attach(self, button):
+        button.installEventFilter(self)  # once: Qt moves a filter installed again to the front
+
+    def eventFilter(self, obj, event):
+        t = event.type()
+        if t not in (QEvent.Type.Paint, QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick):
+            return False
+        mode = self.chrome.mode
+        if mode is None or not self.applies(obj):
+            return False
+        try:
+            if t == QEvent.Type.Paint:
+                self.paint(obj, mode)
+                return True
+            return self.press(obj, event)
+        except Exception:
+            import traceback
+
+            traceback.print_exc()
+            return False
+
+    def press(self, button, event):
+        """Open the menu from where the arrow is drawn: the label's line, from just before the
+        arrow to the button's right edge. Qt opens it only from a strip at the right edge, so
+        a press in that strip elsewhere is passed on as a press on the button itself."""
+        if button.popupMode() != QToolButton.ToolButtonPopupMode.MenuButtonPopup or event.button() != Qt.MouseButton.LeftButton:
+            return False
+        pos = event.position().toPoint()
+        if self.layout(button)[1].contains(pos):
+            button.showMenu()
+            return True
+        opt = QStyleOptionToolButton()
+        button.initStyleOption(opt)
+        strip = button.style().subControlRect(QStyle.ComplexControl.CC_ToolButton, opt, QStyle.SubControl.SC_ToolButtonMenu, button)
+        if not strip.contains(pos):
+            return False
+        moved = QPointF(button.rect().center())
+        QApplication.sendEvent(button, QMouseEvent(event.type(), moved, button.mapToGlobal(moved), event.button(), event.buttons(), event.modifiers()))
+        return True
+
+    @staticmethod
+    def layout(button):
+        "Where a button's arrow is drawn, and the part of the button that opens its menu."
+        rect = button.rect()
+        room = TOOLBAR_ARROW_GAP + TOOLBAR_ARROW_SIZE
+        text = button.text().replace('&&', '\0').replace('&', '').replace('\0', '&')
+        width = button.fontMetrics().horizontalAdvance(text)
+        x = round((rect.width() - room) / 2 + width / 2 + TOOLBAR_ARROW_GAP)
+        y = round(rect.height() - TOOLBAR_BUTTON_INSET - TOOLBAR_ARROW_DROP - TOOLBAR_ARROW_SIZE)
+        arrow = QRect(x, y, TOOLBAR_ARROW_SIZE, TOOLBAR_ARROW_SIZE)
+        # The label's line: from under the icon to the bottom.
+        top = TOOLBAR_BUTTON_INSET + button.iconSize().height() + 3
+        menu = QRect(x - TOOLBAR_ARROW_GAP, top, rect.width() - x + TOOLBAR_ARROW_GAP, rect.height() - top)
+        return arrow, menu
+
+    @staticmethod
+    def applies(button):
+        modes = (QToolButton.ToolButtonPopupMode.MenuButtonPopup, QToolButton.ToolButtonPopupMode.InstantPopup)
+        return (button.popupMode() in modes and button.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextUnderIcon
+                and bool(button.text()))
+
+    def arrow(self, mode):
+        if mode not in self.arrows:
+            self.arrows[mode] = QIcon(arrow_files(mode)['down'])
+        return self.arrows[mode]
+
+    def paint(self, button, mode):
+        opt = QStyleOptionToolButton()
+        button.initStyleOption(opt)
+        style = button.style()
+        p = QPainter(button)
+        # The tint, as one shape: the button without its icon, label or menu part.
+        panel = QStyleOptionToolButton(opt)
+        panel.text = ''
+        panel.icon = QIcon()
+        panel.features &= ~(QStyleOptionToolButton.ToolButtonFeature.MenuButtonPopup | QStyleOptionToolButton.ToolButtonFeature.HasMenu)
+        panel.subControls = QStyle.SubControl.SC_ToolButton
+        style.drawComplexControl(QStyle.ComplexControl.CC_ToolButton, panel, p, button)
+        # Icon and label go inside the button's edge and padding, as Qt puts them.
+        label = QStyleOptionToolButton(panel)
+        label.rect = opt.rect.adjusted(0, TOOLBAR_BUTTON_INSET, 0, -TOOLBAR_BUTTON_INSET)
+        # The icon, centered: drawn with a blank label, so it sits where Qt puts it.
+        icon_only = QStyleOptionToolButton(label)
+        icon_only.icon = opt.icon
+        icon_only.text = ' '
+        style.drawControl(QStyle.ControlElement.CE_ToolButtonLabel, icon_only, p, button)
+        # The label, moved left by half the arrow's room, so label and arrow are centered;
+        # drawn with a blank icon of the same size, so it sits on its usual line.
+        room = TOOLBAR_ARROW_GAP + TOOLBAR_ARROW_SIZE
+        blank = QPixmap(opt.iconSize * button.devicePixelRatioF())
+        blank.setDevicePixelRatio(button.devicePixelRatioF())
+        blank.fill(Qt.GlobalColor.transparent)
+        text_only = QStyleOptionToolButton(label)
+        text_only.icon = QIcon(blank)
+        text_only.text = opt.text
+        p.save()
+        p.translate(-room / 2, 0)
+        style.drawControl(QStyle.ControlElement.CE_ToolButtonLabel, text_only, p, button)
+        p.restore()
+        # The arrow, after the label, on its line.
+        state = QIcon.Mode.Normal if opt.state & QStyle.StateFlag.State_Enabled else QIcon.Mode.Disabled
+        self.arrow(mode).paint(p, self.layout(button)[0], Qt.AlignmentFlag.AlignCenter, state)
+        p.end()
 
 
 class TreeHover(QObject):
