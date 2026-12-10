@@ -777,6 +777,14 @@ def update_plain_group(box, enabled):
 LABEL = 'lectrix_themes_label'  # the property the stylesheet finds such a button by
 
 
+def is_preference_card(button):
+    """A page's button in Preferences, which the stylesheet and patch_preference_tiles make a
+    card, with its own room round the icon."""
+    category = getattr(sys.modules.get('calibre.gui2.preferences.main'), 'Category', None)
+    bar = button.parentWidget()
+    return category is not None and bar is not None and isinstance(bar.parentWidget(), category)
+
+
 class LabelButtons(QObject):
     """Paints a button with its label beside its icon, outside the toolbar, such as the cover's
     buttons in Edit metadata: a wider gap between icon and label than Qt's, and the arrow of
@@ -798,7 +806,7 @@ class LabelButtons(QObject):
     def applies(button):
         return (button.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon and bool(button.text())
                 and not button.icon().isNull() and button.popupMode() != QToolButton.ToolButtonPopupMode.MenuButtonPopup
-                and not isinstance(button.parentWidget(), QToolBar))
+                and not isinstance(button.parentWidget(), QToolBar) and not is_preference_card(button))
 
     @staticmethod
     def has_menu(button):
