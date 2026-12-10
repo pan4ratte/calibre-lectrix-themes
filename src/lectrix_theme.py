@@ -303,6 +303,18 @@ SECTION_ICON = 16
 SECTION_SPACING = 1
 
 
+def field_status_stylesheet(mode, ok, selector):
+    '''The edge calibre gives a field it has checked, such as the title in Edit metadata: green
+    when it is fine, red when not. calibre's is 2 px with 3 px corners; this one has the fields'
+    round corners and the theme's colors, and gives back in the padding the pixel the wider edge
+    takes, as an open dropdown does.'''
+    T = TOKENS[mode]
+    color = T['green'] if ok else T['danger']
+    padding = {'QLineEdit': '2px 5px', 'QComboBox': '2px 5px 2px 7px'}.get(selector)
+    pad = f' padding: {padding};' if padding else ''
+    return f'{selector} {{ border: 2px solid {color}; border-radius: 6px;{pad} }}'
+
+
 def stylesheet(mode, arrow, system_corners=False):
     '''Added to calibre's own stylesheet. arrow(name) gives an arrow's image path, for the
     names arrow_images() gives. system_corners: Windows rounds the tooltips' windows, so their

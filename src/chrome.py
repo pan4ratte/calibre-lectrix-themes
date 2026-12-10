@@ -72,6 +72,7 @@ from .lectrix_theme import (
     card_edge,
     card_shadow,
     colorref,
+    field_status_stylesheet,
     hover_text,
     pane_edge,
     popup_edge,
@@ -401,6 +402,7 @@ class Chrome(QObject):
         self.dividers = ToolbarDividers(self)
         self.menu_buttons = ToolbarMenuButtons(self)
         self.label_buttons = LabelButtons(self)
+        self.field_sheets = {}  # the stylesheets of fields calibre edges as checked: (ok, selector)
         app.palette_changed.connect(self.refresh)
         app.focusWindowChanged.connect(self.on_focus_window)
         app.focusChanged.connect(self.on_focus_widget)
@@ -477,6 +479,7 @@ class Chrome(QObject):
                 if is_sections_view(view):
                     update_sections_view(view, self.mode is not None)
         self.attach_tree_hover()
+        update_field_status(self)
         for top in self.app.topLevelWidgets():
             for bar in top.findChildren(QToolBar):
                 for child in bar.children():
@@ -1075,6 +1078,52 @@ def patch_panel_edges(chrome):
     handle_class.paintEvent = paintEvent
 
 
+def patch_field_status(chrome):
+    """calibre edges a field it has checked (the title and authors in Edit metadata, the
+    search box) in green or red, in a stylesheet of the field's own with 3 px corners, which
+    the theme's can't override. While the theme is on, the edge it gives has the fields' round
+    corners and the theme's colors. Modules that took the function by name get the new one
+    too."""
+    widgets = sys.modules.get('calibre.gui2.widgets')
+    original = getattr(widgets, 'stylesheet_for_lineedit', None)
+    if original is None or getattr(original, 'lectrix_themes', False):
+        return
+
+    def stylesheet_for_lineedit(ok, selector='QLineEdit'):
+        ans = original(ok, selector)
+        if ok is None or not ans:
+            return ans
+        chrome.field_sheets[ans] = (ok, selector)
+        mode = chrome.mode
+        if mode is None:
+            return ans
+        ours = field_status_stylesheet(mode, ok, selector)
+        chrome.field_sheets[ours] = (ok, selector)
+        return ours
+
+    stylesheet_for_lineedit.lectrix_themes = True
+    stylesheet_for_lineedit.original = original
+    for module in list(sys.modules.values()):
+        if getattr(module, 'stylesheet_for_lineedit', None) is original:
+            module.stylesheet_for_lineedit = stylesheet_for_lineedit
+
+
+def update_field_status(chrome):
+    "Give the fields edged by calibre as checked the edge of the mode, or calibre's own."
+    if not chrome.field_sheets:
+        return
+    widgets = sys.modules.get('calibre.gui2.widgets')
+    make = getattr(widgets, 'stylesheet_for_lineedit', None)
+    if make is None:
+        return
+    for widget in QApplication.allWidgets():
+        ss = widget.styleSheet()
+        if ss and ss in chrome.field_sheets:
+            wanted = make(*chrome.field_sheets[ss])
+            if wanted != ss:
+                widget.setStyleSheet(wanted)
+
+
 # A Preferences card is this many pixels high, with the room round it: the icon, and up to
 # two lines of text beside it.
 PREFERENCE_CARD_HEIGHT = 70
@@ -1525,6 +1574,7 @@ def install():
     app.lectrix_themes_chrome = chrome
     patch_panel_edges(chrome)
     patch_preference_tiles(chrome)
+    patch_field_status(chrome)
     if patch_tree_hover(chrome):
         # Views that use the hover style restyle themselves on this signal.
         app.palette_changed.emit()
