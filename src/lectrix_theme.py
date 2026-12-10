@@ -422,6 +422,11 @@ QCheckBox::indicator, QGroupBox::indicator, QAbstractItemView::indicator {{
     border: 1px solid {T['fg_muted']};
     border-radius: 4px;
 }}
+/* Lists of checkable rows (chrome.py marks them): room round each box, so the boxes don't
+   touch each other or the list's edge. */
+QListView[lectrix_themes_checks="true"]::item {{
+    padding: 3px 4px;
+}}
 QCheckBox::indicator:hover, QGroupBox::indicator:hover, QAbstractItemView::indicator:hover {{
     border-color: {T['fg']};
 }}

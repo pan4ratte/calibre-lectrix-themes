@@ -38,6 +38,7 @@ from qt.core import (
     QStyleOptionViewItem,
     Qt,
     QToolButton,
+    QTimer,
     QTransform,
     QVariantAnimation,
 )
@@ -134,6 +135,46 @@ def update_current_item_highlight(view, enabled):
             view.setProperty(HIGHLIGHT_CURRENT, value)
             view.setProperty(SAVED_HIGHLIGHT_CURRENT, None)
             view.viewport().update()
+
+
+CHECKS = 'lectrix_themes_checks'
+CHECKABLE_ROWS_LOOKED_AT = 50
+
+
+def mark_checkable_list(view):
+    """Mark a list whose rows have checkboxes, as it shows, for the stylesheet to give its
+    rows room. A list still empty then, as calibre fills some only when their tab opens, is
+    looked at again when its rows come. Lists of icons, such as the cover grid, are left
+    alone."""
+    if view.property(CHECKS) is not None or view.viewMode() != QListView.ViewMode.ListMode:
+        return
+    model = view.model()
+    if model is None:
+        return
+    root = view.rootIndex()
+    rows = min(model.rowCount(root), CHECKABLE_ROWS_LOOKED_AT)
+    if not rows:
+        if getattr(view, 'lectrix_themes_waiting', None) is not model:
+            view.lectrix_themes_waiting = model
+
+            def look_again():
+                try:
+                    if view.model() is model:
+                        mark_checkable_list(view)
+                except RuntimeError:
+                    pass  # the list is gone
+
+            model.modelReset.connect(lambda: QTimer.singleShot(0, look_again))
+            model.rowsInserted.connect(lambda *args: QTimer.singleShot(0, look_again))
+        return
+    column = view.modelColumn()
+    checkable = any(model.flags(model.index(r, column, root)) & Qt.ItemFlag.ItemIsUserCheckable for r in range(rows))
+    view.setProperty(CHECKS, checkable)
+    if checkable:
+        style = view.style()
+        style.unpolish(view)
+        style.polish(view)
+        view.doItemsLayout()
 
 
 SECTIONS = 'lectrix_themes_sections'  # the property the stylesheet finds a list of sections by
@@ -327,6 +368,8 @@ class Chrome(QObject):
             try:
                 if is_sections_view(obj):
                     update_sections_view(obj, self.mode is not None)
+                else:
+                    mark_checkable_list(obj)
             except Exception:
                 import traceback
 
