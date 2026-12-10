@@ -16,6 +16,7 @@ from qt.core import (
     QFont,
     QFontDatabase,
     QGraphicsEffect,
+    QGroupBox,
     QIcon,
     QImage,
     QLinearGradient,
@@ -435,6 +436,15 @@ class Chrome(QObject):
                     import traceback
 
                     traceback.print_exc()
+        elif t == QEvent.Type.Polish and isinstance(obj, QGroupBox):
+            try:
+                mark_plain_group(obj)
+                if obj.property(PLAIN_GROUP):
+                    update_plain_group(obj, self.mode is not None)
+            except Exception:
+                import traceback
+
+                traceback.print_exc()
         elif t in (QEvent.Type.Polish, QEvent.Type.Show) and obj.isWidgetType() and obj.metaObject().className() == 'QTipLabel':
             if self.mode:
                 try:
@@ -480,6 +490,9 @@ class Chrome(QObject):
                 if not isinstance(button.parentWidget(), QToolBar):
                     self.label_buttons.attach(button)
                     button.update()
+            for box in top.findChildren(QGroupBox):
+                if box.property(PLAIN_GROUP):
+                    update_plain_group(box, mode is not None)
 
     def attach_tree_hover(self):
         '''Give each Tag browser Lectrix's hover, once, and its indentation while the theme is
@@ -706,6 +719,40 @@ class ToolbarMenuButtons(QObject):
         state = QIcon.Mode.Normal if opt.state & QStyle.StateFlag.State_Enabled else QIcon.Mode.Disabled
         self.arrow(mode).paint(p, self.layout(button)[0], Qt.AlignmentFlag.AlignCenter, state)
         p.end()
+
+
+PLAIN_GROUP = 'lectrix_themes_plain'  # the property the stylesheet finds a group without an edge by
+PLAIN_GROUP_GAP = 4  # between such a group's title and what it holds
+
+
+def mark_plain_group(box):
+    """Mark Edit metadata's Change cover group, for the stylesheet to show it without an edge:
+    it holds only the cover's buttons, which have edges of their own. calibre gives it no name,
+    so it is found by its buttons, of a class calibre makes for them alone."""
+    if box.property(PLAIN_GROUP):
+        return
+    if not any(type(c).__name__ == 'CB' and type(c).__module__ == 'calibre.gui2.metadata.basic_widgets' for c in box.children()):
+        return
+    box.setProperty(PLAIN_GROUP, True)
+    style = box.style()
+    style.unpolish(box)
+    style.polish(box)
+
+
+def update_plain_group(box, enabled):
+    """Line a group without an edge up with its title while the theme is on: no room at its
+    sides and bottom, which the edge needed, and a small gap under the title. calibre's room
+    comes back when the theme is turned off."""
+    layout = box.layout()
+    if layout is None:
+        return
+    saved = getattr(box, 'lectrix_themes_margins', None)
+    if enabled and saved is None:
+        box.lectrix_themes_margins = layout.contentsMargins()
+        layout.setContentsMargins(0, PLAIN_GROUP_GAP, 0, 0)
+    elif not enabled and saved is not None:
+        box.lectrix_themes_margins = None
+        layout.setContentsMargins(saved)
 
 
 LABEL = 'lectrix_themes_label'  # the property the stylesheet finds such a button by

@@ -285,6 +285,8 @@ LABEL_BUTTON_ARROW_GAP = 6
 LABEL_BUTTON_ARROW_SIZE = 10
 LABEL_BUTTON_QT_GAP = 4  # the gap Qt sizes such a button for
 
+COMMENTS_PADDING = 8  # the room round the comments editor's buttons and text box
+
 
 def label_button_padding(menu):
     "The stylesheet's padding of such a button: room for what chrome.py paints more than Qt."
@@ -706,6 +708,16 @@ BooksView {{
     border: none;
 }}
 
+/* Lists in dialogs, such as the formats in Edit metadata: a thin edge with round corners, as
+   fields have, rather than Qt's square frame. Only those with Qt's usual frame (frameShape 6,
+   a styled panel); the room inside keeps the list's rows clear of the corners. */
+QListView[frameShape="6"] {{
+    background-color: {T['surface']};
+    border: 1px solid {T['line']};
+    border-radius: 6px;
+    padding: 2px;
+}}
+
 /* Column headers, the book list's among them: no fill of their own, muted text over a thin
    line, as Lectrix's tables have, with faint lines between columns to resize them by. */
 QHeaderView {{
@@ -750,6 +762,59 @@ QTabWidget::pane {{
 QTabWidget::tab-bar {{
     left: 4px;
 }}
+/* Room inside the edge, so that a page that fills itself, such as the pages of Edit metadata,
+   which scroll, keeps clear of the edge's round corners rather than covering them. */
+QTabWidget::pane {{
+    padding: 3px;
+}}
+/* The comments editor (calibre's Editor), whose text box has its own edge: no edge round its
+   tabs as well, but room round its buttons and text box. */
+Editor > QTabWidget::pane {{
+    border: none;
+    padding: {COMMENTS_PADDING}px;
+}}
+/* Its text boxes, as fields: the surface in a thin edge with round corners, a step stronger
+   under the pointer, the accent when focused, with room round the text. */
+Editor > QTabWidget QTextEdit, Editor > QTabWidget QPlainTextEdit {{
+    background-color: {T['surface']};
+    border: 1px solid {T['line']};
+    border-radius: 6px;
+    padding: 4px 6px;
+}}
+Editor > QTabWidget QTextEdit:hover, Editor > QTabWidget QPlainTextEdit:hover {{
+    border-color: {T['line_strong']};
+}}
+Editor > QTabWidget QTextEdit:focus, Editor > QTabWidget QPlainTextEdit:focus {{
+    border-color: {T['accent']};
+}}
+
+/* Groups of settings, such as Comments in Edit metadata: a thin edge with round corners, as the
+   tabs' pages have, under the group's title, and room inside it, as they have, so what fills
+   the group keeps clear of the round corners. A flat group has only a line under its title. */
+QGroupBox {{
+    border: 1px solid {T['line']};
+    border-radius: 8px;
+    margin-top: 1.5em;
+    padding: 3px;
+}}
+QGroupBox::title {{
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 2px;
+}}
+/* Edit metadata's Change cover group (chrome.py marks it): its buttons have edges of their own,
+   so it has none, and its title lines up with them (chrome.py takes away the room round
+   them). */
+QGroupBox[lectrix_themes_plain="true"] {{
+    border: none;
+    padding: 0;
+}}
+QGroupBox[flat="true"] {{
+    border: none;
+    border-top: 1px solid {T['line']};
+    border-radius: 0;
+    padding: 0;
+}}
 QTabBar::tab {{
     background-color: transparent;
     color: {T['fg_muted']};
@@ -784,6 +849,7 @@ QTabBar::tab:disabled {{
 QListView[lectrix_themes_sections="true"] {{
     background-color: transparent;
     border: none;
+    padding: 0;
     outline: none;
     show-decoration-selected: 1;
 }}
