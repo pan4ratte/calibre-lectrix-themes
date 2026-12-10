@@ -719,6 +719,21 @@ Browser Category QToolButton {{
     padding: 8px 12px;
 }}
 
+/* Dividers, horizontal and vertical (QFrame's HLine and VLine shapes): one thin line in the
+   line color, as Lectrix's, rather than Qt's sunken pair of a dark and a light line. */
+QFrame[frameShape="4"] {{
+    border: none;
+    background-color: {T['line']};
+    min-height: 1px;
+    max-height: 1px;
+}}
+QFrame[frameShape="5"] {{
+    border: none;
+    background-color: {T['line']};
+    min-width: 1px;
+    max-width: 1px;
+}}
+
 /* The toolbar's edge. */
 QToolBar {{
     background-color: {T['chrome']};
