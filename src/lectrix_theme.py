@@ -264,6 +264,13 @@ CARD_EASE = (0.2, 0.8, 0.2, 1)
 # The room round a card: half of the 12 px gap between Lectrix's cards.
 CARD_MARGIN = 6
 
+# The sections of Look & feel, as the groups of Lectrix's Settings: rows 32 px high with a
+# 16 px icon and 2 px between them. Their padding (top and bottom, sides), and Qt's room round
+# each row, which is half the gap.
+SECTION_PADDING = (7, 8)
+SECTION_ICON = 16
+SECTION_SPACING = 1
+
 
 def stylesheet(mode, arrow):
     '''Added to calibre's own stylesheet. arrow(name) gives an arrow's image path, for the
@@ -650,6 +657,49 @@ QTabBar::tab:selected {{
 }}
 QTabBar::tab:disabled {{
     color: {B['disabled']};
+}}
+
+/* The sections down the left of Look & feel and the conversion pages in Preferences
+   (chrome.py marks them), as the groups down the side of Lectrix's Settings: on the window's color without a frame, each a row with round corners, a faint
+   tint under the pointer and the selection's tint when chosen, icon and text alike. chrome.py
+   sets their icons' size and the gap between them. */
+QListView[lectrix_themes_sections="true"] {{
+    background-color: transparent;
+    border: none;
+    outline: none;
+    show-decoration-selected: 1;
+}}
+QListView[lectrix_themes_sections="true"]::item {{
+    color: {T['fg']};
+    border: none;
+    border-radius: 6px;
+    padding: {SECTION_PADDING[0]}px {SECTION_PADDING[1]}px;
+}}
+QListView[lectrix_themes_sections="true"]::item:hover {{
+    background-color: {B['hover_chrome']};
+}}
+QListView[lectrix_themes_sections="true"]::item:selected {{
+    background-color: {B['selected']};
+    color: {T['fg_strong']};
+}}
+
+/* calibre's Preferences: no frame round the cards, round the page that opens from one or round
+   the conversion pages' sections, as Lectrix's Settings has none. */
+Preferences > QStackedWidget > QScrollArea,
+CommonOptions > QStackedWidget > QScrollArea, InputOptions > QStackedWidget > QScrollArea,
+OutputOptions > QStackedWidget > QScrollArea {{
+    border: none;
+}}
+/* A conversion page without tabs of its own, edged as the tabs edge Look & feel's pages
+   (chrome.py marks them). */
+QScrollArea[lectrix_themes_page="true"] {{
+    background-color: {T['chrome']};
+    border: 1px solid {T['line']};
+    border-radius: 8px;
+}}
+/* Its view and page let the edge's round corners show: Qt fills a scroll area's page. */
+QScrollArea[lectrix_themes_page="true"] > QWidget, QScrollArea[lectrix_themes_page="true"] > QWidget > QWidget {{
+    background-color: transparent;
 }}
 
 /* calibre's Preferences: each page a card, as the tools on Lectrix's start screen. chrome.py

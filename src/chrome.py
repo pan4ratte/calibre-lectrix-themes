@@ -1,6 +1,7 @@
 # What the palette can't reach: the Windows title bar, fields, buttons, menus and tooltips,
-# the Tag browser's hover, lists' current cell and the cards of Preferences. Styled for the mode calibre is in (light
-# or dark), and all undone when the theme is turned off.
+# the Tag browser's hover, lists' current cell, the cards of Preferences and the sections of
+# Look & feel. Styled for the mode calibre is in (light or dark), and all undone when the theme
+# is turned off.
 
 import sys
 
@@ -18,6 +19,11 @@ from qt.core import (
     QIcon,
     QImage,
     QLinearGradient,
+    QListView,
+    QListWidget,
+    QScrollArea,
+    QStackedWidget,
+    QTabWidget,
     QMenu,
     QObject,
     QPainter,
@@ -49,6 +55,8 @@ from .lectrix_theme import (
     CARD_RIPPLE_OPACITY,
     CSS_EASE_OUT,
     MODES,
+    SECTION_ICON,
+    SECTION_SPACING,
     arrow_images,
     card_edge,
     card_shadow,
@@ -126,6 +134,73 @@ def update_current_item_highlight(view, enabled):
             view.setProperty(HIGHLIGHT_CURRENT, value)
             view.setProperty(SAVED_HIGHLIGHT_CURRENT, None)
             view.viewport().update()
+
+
+SECTIONS = 'lectrix_themes_sections'  # the property the stylesheet finds a list of sections by
+
+
+def is_sections_view(obj):
+    """A list of sections down the left of a Preferences page: Look & feel's, and that of the
+    conversion pages (Common options, Input options, Output options)."""
+    if isinstance(obj, QListWidget) and obj.objectName() == 'sections_view':
+        return True
+    cls = type(obj)
+    return cls.__name__ == 'ListView' and cls.__module__ == 'calibre.gui2.preferences.conversion'
+
+
+PAGE = 'lectrix_themes_page'  # the property the stylesheet finds a conversion page by
+
+
+def mark_section_pages(view):
+    """Mark the conversion pages beside a list of sections that have no tabs of their own, for
+    the stylesheet to edge them as the tabs edge Look & feel's pages."""
+    parent = view.parentWidget()
+    stack = parent.findChild(QStackedWidget, None, Qt.FindChildOption.FindDirectChildrenOnly) if parent else None
+    if stack is None:
+        return
+    for i in range(stack.count()):
+        area = stack.widget(i)
+        if not isinstance(area, QScrollArea) or area.property(PAGE) is not None:
+            continue
+        page = area.widget()
+        area.setProperty(PAGE, page is not None and not isinstance(page, QTabWidget) and page.findChild(QTabWidget) is None)
+        # The page and its view are styled by the mark too; a frame takes its new edge's width
+        # only from a style change.
+        for widget in (area, area.viewport(), page):
+            if widget is not None:
+                style = widget.style()
+                style.unpolish(widget)
+                style.polish(widget)
+                QApplication.sendEvent(widget, QEvent(QEvent.Type.StyleChange))
+
+
+def update_sections_view(view, enabled):
+    """Give a list of sections the look of Lectrix's Settings groups while the theme is on: the
+    stylesheet's rows, with their icon size, gap and plain text, and the list as wide as they
+    are, as calibre fits Look & feel's. Put back calibre's when the theme is turned off."""
+    saved = getattr(view, 'lectrix_themes_sections', None)  # (spacing, icon size, font, width) before
+    if enabled and saved is None:
+        view.lectrix_themes_sections = (view.spacing(), QSize(view.iconSize()), QFont(view.font()), view.maximumWidth())
+        view.setProperty(SECTIONS, True)
+        style = view.style()
+        style.unpolish(view)
+        style.polish(view)
+        view.setSpacing(SECTION_SPACING)
+        view.setIconSize(QSize(SECTION_ICON, SECTION_ICON))
+        font = QFont(view.font())
+        font.setBold(False)
+        view.setFont(font)
+        # The rows are as wide as the widest, with Qt's room round them; 2 px against rounding.
+        view.setMaximumWidth(view.sizeHintForColumn(0) + 2 * (SECTION_SPACING + view.frameWidth()) + 2)
+        mark_section_pages(view)
+    elif not enabled and saved is not None:
+        spacing, icon_size, font, width = saved
+        view.lectrix_themes_sections = None
+        view.setProperty(SECTIONS, False)
+        view.setSpacing(spacing)
+        view.setIconSize(icon_size)
+        view.setFont(font)
+        view.setMaximumWidth(width)
 
 
 def arrow_files(mode):
@@ -247,6 +322,15 @@ class Chrome(QObject):
                 style_popup(int(obj.winId()), self.mode)
             except Exception:
                 pass
+        elif t == QEvent.Type.Show and isinstance(obj, QListView):
+            # On show, as calibre sets its lists up after they are polished.
+            try:
+                if is_sections_view(obj):
+                    update_sections_view(obj, self.mode is not None)
+            except Exception:
+                import traceback
+
+                traceback.print_exc()
         elif t in (QEvent.Type.Polish, QEvent.Type.Show) and obj.isWidgetType() and obj.metaObject().className() == 'QTipLabel':
             if self.mode:
                 try:
@@ -275,6 +359,8 @@ class Chrome(QObject):
                 views.append(top)
             for view in views:
                 update_current_item_highlight(view, self.enabled)
+                if is_sections_view(view):
+                    update_sections_view(view, self.mode is not None)
         self.attach_tree_hover()
 
     def attach_tree_hover(self):
